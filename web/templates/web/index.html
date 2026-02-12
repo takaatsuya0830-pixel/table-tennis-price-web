@@ -1,0 +1,43 @@
+{% extends 'web/base.html' %}
+
+{% block content %}
+<section class="hero">
+    <h2>Find the Best Price for Your Gear</h2>
+    <form action="{% url 'index' %}" method="get" class="search-form">
+        <input type="text" name="q" placeholder="Search for rubbers, rackets..." value="{{ query|default:'' }}">
+        <button type="submit">Search</button>
+    </form>
+</section>
+
+{% if query %}
+<section class="results">
+    <h3>Results for "{{ query }}"</h3>
+    {% if products %}
+    {% for product in products %}
+    <div class="product-card">
+        <div class="product-header">
+            <h4>{{ product.product_name }}</h4>
+            <span class="category-badge">{{ product.get_category_id_display }}</span>
+        </div>
+        <div class="price-list">
+            {% for item in product.crawled_items.all|dictsort:"price" %}
+            <div class="price-item {% if forloop.first %}best-price{% endif %}">
+                <span class="shop-name">{{ item.shop_id }}</span>
+                <a href="{{ item.url }}" target="_blank" class="item-title">{{ item.raw_title }}</a>
+                <span class="price">¥{{ item.price }}</span>
+                {% if not item.in_stock %}
+                <span class="out-of-stock">Out of Stock</span>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p>No prices found yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="no-results">No products found matching your query.</p>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}
