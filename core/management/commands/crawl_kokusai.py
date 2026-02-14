@@ -46,12 +46,12 @@ class KokusaiCrawler:
         
         # 1. Product Name Selector
         # Example: <div class="name">Tenergy 05</div>
-        NAME_SELECTOR = 'div.item_name_area h3.item_name' # 仮のセレクタ (要確認)
+        NAME_SELECTOR = '#content > div.inner_content > form:nth-child(4) > div.box-brandname' # 仮のセレクタ (要確認)
 
         # 2. Price Selector
         # Example: <div class="price">販売価格: ￥8,360 (税込)</div>
         # Commonly found classes: .price, .sale_price, .detail_price_box
-        PRICE_SELECTOR = 'span.price' # 仮のセレクタ (要確認)
+        PRICE_SELECTOR = '#content > div.inner_content > form:nth-child(4) > div.info > div.info-right > table:nth-child(1) > tbody > tr:nth-child(3) > td > font' # 仮のセレクタ (要確認)
 
         # -------------------------------------
 
@@ -88,7 +88,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # Test URL (Requirement 2)
         # Please update this URL to a valid product page if it returns 404.
-        TARGET_URL = "https://www.kokusaitakkyu.com/products/detail/1435" # Example: Dignics 09C
+        TARGET_URL = "https://www.kokusaitakkyu.com/shopdetail/007001000003/" # Example: Dignics 09C
 
         crawler = KokusaiCrawler()
         html = crawler.fetch_page(TARGET_URL)
