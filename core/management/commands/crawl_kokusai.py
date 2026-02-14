@@ -46,19 +46,27 @@ class KokusaiCrawler:
         
         # 1. Product Name Selector
         # Example: <div class="name">Tenergy 05</div>
-        NAME_SELECTOR = '#content > div.inner_content > form:nth-child(4) > div.box-brandname' # 仮のセレクタ (要確認)
+        NAME_SELECTOR = '.box-brandname' # 仮のセレクタ (要確認)
 
         # 2. Price Selector
         # Example: <div class="price">販売価格: ￥8,360 (税込)</div>
         # Commonly found classes: .price, .sale_price, .detail_price_box
-        PRICE_SELECTOR = '#content > div.inner_content > form:nth-child(4) > div.info > div.info-right > table:nth-child(1) > tbody > tr:nth-child(3) > td > font' # 仮のセレクタ (要確認)
+        PRICE_SELECTOR = '.info-right table tr:nth-child(3) td font' # 仮のセレクタ (要確認)
 
         # -------------------------------------
 
-        # Extract Name
+       # Extract Name
         name_tag = soup.select_one(NAME_SELECTOR)
         if name_tag:
-            data['product_name'] = name_tag.get_text(strip=True)
+            # 1. まず箱の中の文字をすべて取得
+            raw_name = name_tag.get_text(strip=True)
+            
+            # 2. Pythonの replace() を使って邪魔な文字を「空文字」に置き換えて消す
+            clean_name = raw_name.replace('<前の商品', '').replace('次の商品>', '')
+            clean_name = clean_name.replace('< 前の商品', '').replace('次の商品 >', '')
+            
+            # 3. 綺麗になった名前をデータとして保存（strip()で前後の空白も削除）
+            data['product_name'] = clean_name.strip()
 
         # Extract Price (Requirement 3)
         price_tag = soup.select_one(PRICE_SELECTOR)

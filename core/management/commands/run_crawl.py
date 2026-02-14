@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from core.models import Product, CrawledItem  # pyright: ignore[reportImplicitRelativeImport]
-from core.scraper import MockScraper
+from core.scraper import MockScraper, KokusaiScraper
 from core.normalizer import Normalizer
 
 class Command(BaseCommand):
@@ -10,7 +10,7 @@ class Command(BaseCommand):
         self.stdout.write("Starting crawl...")
         
         # 1. Scrape
-        scrapers = [MockScraper('amazon'), MockScraper('jasupo')]
+        scrapers = [MockScraper('amazon'), MockScraper('jasupo'), KokusaiScraper()]
         all_items = []
         for scraper in scrapers:
             items = scraper.crawl()

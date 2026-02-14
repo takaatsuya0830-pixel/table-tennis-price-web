@@ -40,7 +40,10 @@ class Normalizer:
             keywords = json.loads(product.search_keywords)
             score = 0
             for kw in keywords:
-                if kw.lower() in clean_title:
+                # Apply the same cleaning rules to the keyword
+                clean_kw = self._clean_text(kw)
+                
+                if clean_kw and clean_kw in clean_title:
                     score += len(kw) # Longer matches are better
             
             if score > max_score:
@@ -66,4 +69,9 @@ class Normalizer:
         # Simple normalization
         text = text.lower()
         # Replace full-width alphanumerics (basic implementation)
-        return text.translate(str.maketrans({chr(0xFF01 + i): chr(0x21 + i) for i in range(94)}))
+        text = text.translate(str.maketrans({chr(0xFF01 + i): chr(0x21 + i) for i in range(94)}))
+        
+        # Remove noise characters that interfere with matching
+        text = text.replace('・', '').replace(' ', '').replace('　', '').replace('-', '')
+        
+        return text
