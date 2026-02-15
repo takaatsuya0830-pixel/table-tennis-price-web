@@ -95,3 +95,66 @@ class KokusaiScraper(BaseScraper):
                 print(f"エラーが発生しました ({url}): {e}")
                 
         return data
+
+class takutuuScraper(BaseScraper):
+    def __init__(self):
+        # ★ここにショップID（英数字）を指定
+        self.shop_name = 'taku-tsu'
+        self.headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+        # ★ここにテストしたい商品のURLを指定
+        self.target_urls = [
+            "https://taku-tsu.jp/SHOP/B-79.html",
+        ]
+
+    def crawl(self):
+        # ★ここに取得したい箇所のCSSセレクタを定義（検証ツールで確認）
+        NAME_SELECTOR = '#pi_cart > h1'  # 商品名
+        PRICE_SELECTOR = '#pi_cart > table.price > tbody > tr.price > td > span.selling_price'  # 価格
+
+        data = []
+        for url in self.target_urls:
+            print(f"{self.shop_name}から価格を取得中... : {url}")
+            time.sleep(2)  # サーバー負荷軽減 (要件6)
+            
+            try:
+                response = requests.get(url, headers=self.headers, timeout=10)
+                response.encoding = response.apparent_encoding
+                response.raise_for_status()
+                
+                soup = BeautifulSoup(response.text, 'html.parser')
+                
+                # 1. 商品名の抽出 (要件3)
+                raw_title = ""
+                name_tag = soup.select_one(NAME_SELECTOR)
+                if name_tag:
+                    raw_title = name_tag.get_text(strip=True)
+                
+                # 2. 価格の抽出 (要件3, 4)
+                price = 0
+                price_tag = soup.select_one(PRICE_SELECTOR)
+                if price_tag:
+                    raw_price_text = price_tag.get_text(strip=True)
+                    # 正規表現で数字のみ抽出
+                    match = re.search(r'[\d,]+', raw_price_text)
+                    if match:
+                        price = int(match.group().replace(',', ''))
+                
+                # 3. リストに追加 (要件1)
+                if raw_title and price:
+                    data.append({
+                        'shop_id': self.shop_name,
+                        'raw_title': raw_title,
+                        'price': price,
+                        'url': url,
+                        'in_stock': True
+                    })
+                    print(f"  取得成功: {raw_title} / ¥{price}")
+                else:
+                    print(f"  取得失敗: 商品名か価格が見つかりませんでした (要セレクタ確認)")
+                    
+            except Exception as e:
+                print(f"エラーが発生しました ({url}): {e}")
+                
+        return data
