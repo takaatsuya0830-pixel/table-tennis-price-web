@@ -5,13 +5,29 @@
     <h2>Find the Best Price for Your Gear</h2>
     <form action="{% url 'index' %}" method="get" class="search-form">
         <input type="text" name="q" placeholder="Search for rubbers, rackets..." value="{{ query|default:'' }}">
+
+        <select name="category" class="filter-select">
+            <option value="">All</option>
+            <option value="1" {% if category == '1' %}selected{% endif %}>Rubber</option>
+            <option value="2" {% if category == '2' %}selected{% endif %}>Racket</option>
+        </select>
+
+        <select name="sort" class="filter-select">
+            <option value="">Recommended</option>
+            <option value="cheap" {% if sort == 'cheap' %}selected{% endif %}>Lowest Price</option>
+        </select>
+
         <button type="submit">Search</button>
     </form>
 </section>
 
-{% if query %}
 <section class="results">
+    {% if query %}
     <h3>Results for "{{ query }}"</h3>
+    {% else %}
+    <h3>All Products</h3>
+    {% endif %}
+
     {% if products %}
     {% for product in products %}
     <div class="product-card">
@@ -36,8 +52,7 @@
     </div>
     {% endfor %}
     {% else %}
-    <p class="no-results">No products found matching your query.</p>
+    <p class="no-results">No products found matching your criteria.</p>
     {% endif %}
 </section>
-{% endif %}
 {% endblock %}

@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from core.models import Product, CrawledItem  # pyright: ignore[reportImplicitRelativeImport]
-from core.scraper import MockScraper
+from core.scraper import MockScraper, KokusaiScraper, takutuuScraper
 from core.normalizer import Normalizer
 
 class Command(BaseCommand):
@@ -10,7 +10,7 @@ class Command(BaseCommand):
         self.stdout.write("Starting crawl...")
         
         # 1. Scrape
-        scrapers = [MockScraper('amazon'), MockScraper('jasupo')]
+        scrapers = [MockScraper('amazon'), MockScraper('jasupo'), KokusaiScraper(), takutuuScraper()]
         all_items = []
         for scraper in scrapers:
             items = scraper.crawl()
@@ -23,25 +23,29 @@ class Command(BaseCommand):
         
         count = 0
         for item_data in all_items:
-            # Check if item exists to avoid duplicates (simplified logic)
-            # In production, check by URL + last updated
+            # 1. First, normalize (Name Aggregation)
+            matched_product = normalizer.normalize(item_data['raw_title'], products)
             
-            crawled_item = CrawledItem(
+            # 2. Use update_or_create for UPSERT (Update if exists, Create if not)
+            # Look for data matching shop_id and url, scrape defaults with new data
+            crawled_item, created = CrawledItem.objects.update_or_create(
                 shop_id=item_data['shop_id'],
-                raw_title=item_data['raw_title'],
-                price=item_data['price'],
                 url=item_data['url'],
-                in_stock=item_data['in_stock']
+                defaults={
+                    'raw_title': item_data['raw_title'],
+                    'price': item_data['price'],
+                    'in_stock': item_data['in_stock'],
+                    'product': matched_product
+                }
             )
             
-            matched_product = normalizer.normalize(item_data['raw_title'], products)
             if matched_product:
-                crawled_item.product = matched_product
-                self.stdout.write(self.style.SUCCESS(f"Matched: {item_data['raw_title']} -> {matched_product.product_name}"))
+                # Change message based on 'created' status
+                status = "New" if created else "Updated"
+                self.stdout.write(self.style.SUCCESS(f"Matched ({status}): {item_data['raw_title']} -> {matched_product.product_name}"))
             else:
                 self.stdout.write(self.style.WARNING(f"Unmatched: {item_data['raw_title']}"))
             
-            crawled_item.save()
             count += 1
 
         self.stdout.write(self.style.SUCCESS(f'Successfully processed {count} items'))

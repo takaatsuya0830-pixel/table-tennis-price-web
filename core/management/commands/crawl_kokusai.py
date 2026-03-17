@@ -46,19 +46,27 @@ class KokusaiCrawler:
         
         # 1. Product Name Selector
         # Example: <div class="name">Tenergy 05</div>
-        NAME_SELECTOR = 'div.item_name_area h3.item_name' # 仮のセレクタ (要確認)
+        NAME_SELECTOR = '.box-brandname' # 仮のセレクタ (要確認)
 
         # 2. Price Selector
         # Example: <div class="price">販売価格: ￥8,360 (税込)</div>
         # Commonly found classes: .price, .sale_price, .detail_price_box
-        PRICE_SELECTOR = 'span.price' # 仮のセレクタ (要確認)
+        PRICE_SELECTOR = '.info-right table tr:nth-child(3) td font' # 仮のセレクタ (要確認)
 
         # -------------------------------------
 
-        # Extract Name
+       # Extract Name
         name_tag = soup.select_one(NAME_SELECTOR)
         if name_tag:
-            data['product_name'] = name_tag.get_text(strip=True)
+            # 1. まず箱の中の文字をすべて取得
+            raw_name = name_tag.get_text(strip=True)
+            
+            # 2. Pythonの replace() を使って邪魔な文字を「空文字」に置き換えて消す
+            clean_name = raw_name.replace('<前の商品', '').replace('次の商品>', '')
+            clean_name = clean_name.replace('< 前の商品', '').replace('次の商品 >', '')
+            
+            # 3. 綺麗になった名前をデータとして保存（strip()で前後の空白も削除）
+            data['product_name'] = clean_name.strip()
 
         # Extract Price (Requirement 3)
         price_tag = soup.select_one(PRICE_SELECTOR)
@@ -88,7 +96,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # Test URL (Requirement 2)
         # Please update this URL to a valid product page if it returns 404.
-        TARGET_URL = "https://www.kokusaitakkyu.com/products/detail/1435" # Example: Dignics 09C
+        TARGET_URL = "https://www.kokusaitakkyu.com/shopdetail/007001000003/" # Example: Dignics 09C
 
         crawler = KokusaiCrawler()
         html = crawler.fetch_page(TARGET_URL)
